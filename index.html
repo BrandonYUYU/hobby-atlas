@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World Atlas of Human Hobbies — Interactive Encyclopedia</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23b84a2c'/><text x='32' y='44' font-size='34' text-anchor='middle' fill='white'>✦</text></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <div>
+          <h1 class="brand-title">World Atlas of Human Hobbies</h1>
+          <p class="brand-subtitle">From Everyday Pastimes to Hyper-Specific Subcultures</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="randomBtn" class="btn btn-accent" title="Discover a random hobby">
+          <span>🎲</span> Surprise Me
+        </button>
+        <button id="exportCsvBtn" class="btn btn-ghost" title="Download current filtered list as CSV">
+          <span>⬇</span> CSV
+        </button>
+        <button id="printBtn" class="btn btn-ghost" title="Print or Save as PDF">
+          <span>🖨</span> Print / PDF
+        </button>
+        <button id="themeToggle" class="btn btn-icon" aria-label="Toggle dark mode" title="Toggle Light / Dark theme">
+          🌙
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero & 3-Tier Granularity Overview -->
+    <section class="hero-section">
+      <div class="container">
+        <div class="hero-top">
+          <div class="hero-copy">
+            <span class="eyebrow">Interactive Cultural &amp; Leisure Encyclopedia</span>
+            <h2>Explore the full spectrum of human pastimes</h2>
+            <p class="hero-lead">
+              Every entry documents <strong>what it is</strong>, its <strong>historical origin</strong>,
+              <strong>where it's popular</strong>, <strong>how to start</strong>, verified <strong>photographs</strong>,
+              and <strong>videos</strong> — organized across three levels of granularity.
+            </p>
+          </div>
+          <div class="hero-metrics" id="heroMetrics">
+            <div class="metric-card">
+              <span class="metric-val" id="statTotal">—</span>
+              <span class="metric-label">Cataloged Hobbies</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-val" id="statPhotos">—</span>
+              <span class="metric-label">Verified Photos</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-val" id="statVideos">—</span>
+              <span class="metric-label">Embedded Videos</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-val" id="statCategories">16</span>
+              <span class="metric-label">Domains</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive 3-Tier Granularity Pyramid Cards -->
+        <div class="tier-grid" role="group" aria-label="Filter by Granularity Level">
+          <button class="tier-card tier-core" data-tier="Core Everyday Hobby">
+            <div class="tier-card-head">
+              <span class="tier-badge badge-core">Level 1 · Core</span>
+              <span class="tier-universe">Universe: 150 – 350</span>
+            </div>
+            <h3>Core Everyday Hobbies</h3>
+            <p>Broad, widely recognized pastimes tracked in standard directories (painting, cycling, gardening, board games).</p>
+            <div class="tier-card-foot">
+              <strong id="countCore">—</strong> entries in atlas
+              <span class="tier-arrow">Filter →</span>
+            </div>
+          </button>
+
+          <button class="tier-card tier-sub" data-tier="Distinct Sub-Discipline">
+            <div class="tier-card-head">
+              <span class="tier-badge badge-sub">Level 2 · Sub-Discipline</span>
+              <span class="tier-universe">Universe: 1,000 – 3,000+</span>
+            </div>
+            <h3>Distinct Sub-Disciplines</h3>
+            <p>Specific crafts, sports, and collections once broad umbrellas split (calligraphy, origami, pottery, blacksmithing).</p>
+            <div class="tier-card-foot">
+              <strong id="countSub">—</strong> entries in atlas
+              <span class="tier-arrow">Filter →</span>
+            </div>
+          </button>
+
+          <button class="tier-card tier-niche" data-tier="Micro-Niche & Fandom">
+            <div class="tier-card-head">
+              <span class="tier-badge badge-niche">Level 3 · Micro-Niche</span>
+              <span class="tier-universe">Universe: 10,000+ Open-Ended</span>
+            </div>
+            <h3>Micro-Niches &amp; Fandoms</h3>
+            <p>Hyper-specific subcultures, specialized sports, and quirky communities (locksport, aquascaping, speedrunning, bill tracking).</p>
+            <div class="tier-card-foot">
+              <strong id="countNiche">—</strong> entries in atlas
+              <span class="tier-arrow">Filter →</span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sticky Search, Facets & View Switcher -->
+    <section class="controls-bar" id="controlsBar">
+      <div class="container">
+        <div class="controls-row-primary">
+          <div class="search-wrap">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input
+              type="search"
+              id="searchInput"
+              placeholder="Search hobbies, origins, countries (e.g. Japan, locksport, ancient, pottery, video)..."
+              autocomplete="off"
+            />
+            <button id="clearSearchBtn" class="clear-search hidden" aria-label="Clear search">✕</button>
+          </div>
+
+          <div class="view-switcher" role="tablist" aria-label="Display mode">
+            <button class="view-btn active" data-view="grid" role="tab" aria-selected="true">▦ Gallery</button>
+            <button class="view-btn" data-view="tierlist" role="tab" aria-selected="false">🏆 My Tier List (<span id="myTierCount">0</span>)</button>
+            <button class="view-btn" data-view="tree" role="tab" aria-selected="false">🌿 Taxonomy Tree</button>
+            <button class="view-btn" data-view="table" role="tab" aria-selected="false">☰ Directory Table</button>
+            <button class="view-btn" data-view="insights" role="tab" aria-selected="false">📊 Atlas Insights</button>
+          </div>
+        </div>
+
+        <div class="controls-row-filters">
+          <select id="tierFilter" aria-label="Granularity tier">
+            <option value="">All Granularity Levels</option>
+            <option value="Core Everyday Hobby">Level 1: Core Everyday Hobbies</option>
+            <option value="Distinct Sub-Discipline">Level 2: Distinct Sub-Disciplines</option>
+            <option value="Micro-Niche & Fandom">Level 3: Micro-Niches &amp; Fandoms</option>
+          </select>
+
+          <select id="categoryFilter" aria-label="Domain category">
+            <option value="">All 16 Domains</option>
+          </select>
+
+          <select id="settingFilter" aria-label="Setting">
+            <option value="">Any Setting</option>
+            <option value="Indoor">Indoor</option>
+            <option value="Outdoor">Outdoor</option>
+            <option value="Both">Indoor &amp; Outdoor</option>
+            <option value="Digital">Digital</option>
+          </select>
+
+          <select id="costFilter" aria-label="Entry cost">
+            <option value="">Any Cost</option>
+            <option value="Free">Free</option>
+            <option value="Low">Low Cost ($)</option>
+            <option value="Medium">Medium Cost ($$)</option>
+            <option value="High">High Cost ($$$)</option>
+          </select>
+
+          <select id="personalFilter" aria-label="My interest status">
+            <option value="active">My List: Active (Hide Archived)</option>
+            <option value="unrated">My List: Unrated Only (To Review)</option>
+            <option value="rated">My List: All Ranked (S / A / B / C / Tried)</option>
+            <option value="S">🔥 S-Tier: Must Try</option>
+            <option value="A">⭐ A-Tier: Really Want To</option>
+            <option value="B">💡 B-Tier: Maybe Someday</option>
+            <option value="C">👀 C-Tier: Mild Curiosity</option>
+            <option value="done">✅ Already Tried</option>
+            <option value="archived">🗄️ Archived (Not Interested)</option>
+            <option value="all">My List: Show Everything (Incl. Archived)</option>
+          </select>
+
+          <select id="sortFilter" aria-label="Sort order">
+            <option value="tier">Sort: Granularity Tier</option>
+            <option value="myrank">Sort: My Interest Tier First</option>
+            <option value="az">Sort: A → Z</option>
+            <option value="za">Sort: Z → A</option>
+            <option value="video">Sort: Embedded Video First</option>
+            <option value="cost">Sort: Cost (Low → High)</option>
+          </select>
+
+          <label class="toggle-chip">
+            <input type="checkbox" id="videoOnlyToggle" />
+            <span>🎬 Has Video</span>
+          </label>
+
+          <button id="archivedQuickBtn" class="btn btn-ghost btn-sm" title="View archived hobbies">
+            🗄️ Archived (<span id="archivedCount">0</span>)
+          </button>
+
+          <button id="resetFiltersBtn" class="btn btn-text hidden">Reset all</button>
+        </div>
+
+        <div class="results-summary">
+          <span id="resultsCount">Loading atlas...</span>
+          <div id="activeFilterPills" class="active-pills"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Dynamic Content Region -->
+    <section class="content-section">
+      <div class="container">
+        <!-- View 1: Visual Card Gallery -->
+        <div id="gridView" class="view-panel active">
+          <div id="hobbyGrid" class="hobby-grid"></div>
+          <div id="loadMoreWrap" class="load-more-wrap hidden">
+            <button id="loadMoreBtn" class="btn btn-outline">Load More Hobbies</button>
+            <p id="loadMoreHint" class="load-more-hint"></p>
+          </div>
+        </div>
+
+        <!-- View 2: My Personal Tier List & Archive Board -->
+        <div id="tierListView" class="view-panel hidden">
+          <div class="tierlist-header">
+            <div>
+              <h2 class="tierlist-heading">My Hobby Tier List &amp; Archive</h2>
+              <p class="tierlist-sub" id="tierListSummary">Rate hobbies from the Gallery or Modal, or drag cards between tiers below. Everything saves automatically in your browser.</p>
+            </div>
+            <div class="tierlist-actions">
+              <button id="exportMyListBtn" class="btn btn-ghost">⬇ Backup JSON</button>
+              <label class="btn btn-ghost" style="cursor:pointer;">
+                ⬆ Import JSON
+                <input type="file" id="importMyListInput" accept=".json" class="hidden" />
+              </label>
+              <button id="clearMyListBtn" class="btn btn-text">Reset My List</button>
+            </div>
+          </div>
+
+          <div id="tierBoard" class="tier-board"></div>
+
+          <details id="archivedDrawer" class="archived-drawer">
+            <summary>
+              <span>🗄️ Archived — Not Interested (<strong id="drawerArchivedCount">0</strong>)</span>
+              <span class="drawer-hint">Hidden from main Gallery &amp; Search · Click to view or restore</span>
+            </summary>
+            <div class="archived-drawer-body">
+              <div class="archived-drawer-bar">
+                <span class="archived-note">Restore any hobby back into the main atlas, or move it directly to a tier.</span>
+                <button id="restoreAllArchivedBtn" class="btn btn-ghost btn-sm">↺ Restore All Archived</button>
+              </div>
+              <div id="archivedGrid" class="tier-items-grid"></div>
+            </div>
+          </details>
+        </div>
+
+        <!-- View 3: Taxonomy Tree -->
+        <div id="treeView" class="view-panel hidden">
+          <div class="tree-toolbar">
+            <p>Browse how <strong>Core Everyday Hobbies</strong> branch into <strong>Distinct Sub-Disciplines</strong> and <strong>Micro-Niches</strong> across all 16 domains.</p>
+            <div class="tree-actions">
+              <button id="expandAllTree" class="btn btn-ghost">Expand All</button>
+              <button id="collapseAllTree" class="btn btn-ghost">Collapse All</button>
+            </div>
+          </div>
+          <div id="taxonomyTree" class="taxonomy-tree"></div>
+        </div>
+
+        <!-- View 3: Reference Table -->
+        <div id="tableView" class="view-panel hidden">
+          <div class="table-scroll">
+            <table class="atlas-table">
+              <thead>
+                <tr>
+                  <th>Hobby</th>
+                  <th>Granularity</th>
+                  <th>Domain</th>
+                  <th>Origin</th>
+                  <th>Popular Regions</th>
+                  <th>Setting</th>
+                  <th>Cost</th>
+                  <th>Media</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+          <div id="tableLoadMoreWrap" class="load-more-wrap hidden">
+            <button id="tableLoadMoreBtn" class="btn btn-outline">Show More Rows</button>
+          </div>
+        </div>
+
+        <!-- View 4: Atlas Insights -->
+        <div id="insightsView" class="view-panel hidden">
+          <div id="insightsContent" class="insights-grid"></div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="empty-state hidden">
+          <div class="empty-icon">🧭</div>
+          <h3>No hobbies match these filters</h3>
+          <p>Try broadening your search terms or clearing active filters.</p>
+          <button id="emptyResetBtn" class="btn btn-accent">Reset Filters</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Rich Detail Modal -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-top-bar">
+        <div class="modal-nav-arrows">
+          <button id="modalPrev" class="btn btn-icon-sm" title="Previous hobby (Left Arrow)">←</button>
+          <button id="modalNext" class="btn btn-icon-sm" title="Next hobby (Right Arrow)">→</button>
+        </div>
+        <div class="modal-top-actions">
+          <button id="modalArchiveBtn" class="btn btn-ghost" title="Archive as not interested (Shortcut: A)">🗄️ Archive</button>
+          <button id="modalClose" class="btn btn-icon-sm" aria-label="Close modal" title="Close (Esc)">✕</button>
+        </div>
+      </div>
+
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>World Atlas of Human Hobbies</strong>
+        <p>Curated encyclopedia spanning Core Everyday Hobbies, Distinct Sub-Disciplines, and Micro-Niches &amp; Fandoms.</p>
+      </div>
+      <div class="footer-meta">
+        <span>Photographs &amp; embedded videos sourced via Wikipedia &amp; Wikimedia Commons (open licenses).</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Undo Toast Notification -->
+  <div id="undoToast" class="undo-toast hidden" role="status" aria-live="polite">
+    <span id="undoToastText"></span>
+    <button id="undoToastBtn" class="btn btn-accent btn-sm">Undo</button>
+    <button id="undoToastClose" class="toast-close" aria-label="Dismiss">✕</button>
+  </div>
+
+  <!-- Dataset loads via script tag so index.html works seamlessly via file:// or HTTP -->
+  <script src="data/hobbies.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
