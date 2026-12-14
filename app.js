@@ -106,6 +106,7 @@
     archivedGrid: document.getElementById("archivedGrid"),
     restoreAllArchivedBtn: document.getElementById("restoreAllArchivedBtn"),
     exportMyListBtn: document.getElementById("exportMyListBtn"),
+    shareMyListBtn: document.getElementById("shareMyListBtn"),
     importMyListInput: document.getElementById("importMyListInput"),
     clearMyListBtn: document.getElementById("clearMyListBtn"),
     taxonomyTree: document.getElementById("taxonomyTree"),
@@ -1095,6 +1096,113 @@
     downloadBlob(blob, "my-hobby-tier-list-backup.json");
   }
 
+  // ---------- Transfer link: encode the personal list into the URL hash ----------
+  const LINK_PREFIX = "#list=";
+  const VALID_STATUSES = new Set(["S", "A", "B", "C", "done", "archived"]);
+
+  function bytesToB64url(bytes) {
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function b64urlToBytes(str) {
+    const b64 = str.replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(b64 + "===".slice((b64.length + 3) % 4));
+    return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  }
+
+  async function pipeBytes(bytes, stream) {
+    const out = new Response(new Blob([bytes]).stream().pipeThrough(stream));
+    return new Uint8Array(await out.arrayBuffer());
+  }
+
+  async function encodeListCode(map) {
+    const bytes = new TextEncoder().encode(JSON.stringify(map));
+    if (typeof CompressionStream === "function") {
+      try {
+        return "1." + bytesToB64url(await pipeBytes(bytes, new CompressionStream("deflate-raw")));
+      } catch {
+        // Fall through to uncompressed
+      }
+    }
+    return "0." + bytesToB64url(bytes);
+  }
+
+  async function decodeListCode(code) {
+    const dot = code.indexOf(".");
+    const ver = code.slice(0, dot);
+    let bytes = b64urlToBytes(code.slice(dot + 1));
+    if (ver === "1") bytes = await pipeBytes(bytes, new DecompressionStream("deflate-raw"));
+    else if (ver !== "0") throw new Error("Unknown link version");
+    const parsed = JSON.parse(new TextDecoder().decode(bytes));
+    const map = {};
+    Object.entries(parsed || {}).forEach(([k, v]) => {
+      if (BY_ID.has(k) && VALID_STATUSES.has(v)) map[k] = v;
+    });
+    return map;
+  }
+
+  const plural = (n) => `${n} ${n === 1 ? "hobby" : "hobbies"}`;
+
+  async function shareMyListLink() {
+    const entries = Object.keys(state.personalMap).filter((id) => BY_ID.has(id));
+    if (!entries.length) {
+      showToast("Your list is empty — rate or archive some hobbies first.");
+      return;
+    }
+    const url = location.origin + location.pathname + LINK_PREFIX + (await encodeListCode(state.personalMap));
+    const isTouch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    if (isTouch && navigator.share) {
+      try {
+        await navigator.share({ title: "My hobby tier list", url });
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast(`Transfer link copied (${plural(entries.length)}). Open it on your other device.`);
+    } catch {
+      window.prompt("Copy this link and open it on your other device:", url);
+    }
+  }
+
+  async function importFromLinkHash() {
+    if (!location.hash.startsWith(LINK_PREFIX)) return;
+    const code = location.hash.slice(LINK_PREFIX.length);
+    history.replaceState(null, "", location.pathname + location.search);
+    let incoming;
+    try {
+      incoming = await decodeListCode(code);
+    } catch {
+      showToast("That transfer link is broken or incomplete.");
+      return;
+    }
+    const n = Object.keys(incoming).length;
+    if (!n) {
+      showToast("That transfer link has no hobbies in it.");
+      return;
+    }
+    const current = Object.keys(state.personalMap).length;
+    const ok = window.confirm(
+      `Load a tier list with ${plural(n)} from this link?\n\n` +
+        (current ? `This replaces the ${plural(current)} currently saved on this device.` : "Nothing is saved on this device yet.")
+    );
+    if (!ok) return;
+    const snapshot = { ...state.personalMap };
+    state.personalMap = incoming;
+    savePersonalMap();
+    switchToView("tierlist");
+    applyFilters(false);
+    showToast(`Loaded ${plural(n)} from transfer link`, () => {
+      state.personalMap = snapshot;
+      savePersonalMap();
+      applyFilters(false);
+    });
+  }
+
   function downloadBlob(blob, filename) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -1287,6 +1395,7 @@
     });
 
     els.exportMyListBtn.addEventListener("click", exportMyListJson);
+    els.shareMyListBtn.addEventListener("click", shareMyListLink);
 
     els.importMyListInput.addEventListener("change", (e) => {
       const file = e.target.files?.[0];
@@ -1456,6 +1565,8 @@
     populateStatsAndDropdowns();
     bindEvents();
     applyFilters();
+    importFromLinkHash();
+    window.addEventListener("hashchange", importFromLinkHash);
   }
 
   init();
